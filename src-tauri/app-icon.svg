@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#17181c"/>
-  <circle cx="256" cy="256" r="150" fill="none" stroke="#2a2d36" stroke-width="40"/>
-  <path d="M256 106 A150 150 0 1 1 106 256" fill="none" stroke="#4f8cff" stroke-width="40" stroke-linecap="round"/>
-  <circle cx="256" cy="256" r="46" fill="#4f8cff"/>
+  <defs>
+    <radialGradient id="r" cx="50%" cy="32%" r="70%"><stop offset="0" stop-color="#ff5a4d"/><stop offset=".55" stop-color="#e5261c"/><stop offset="1" stop-color="#a8140d"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0d0d0e"/>
+  <circle cx="256" cy="256" r="186" fill="none" stroke="#e8e8e4" stroke-width="20"/>
+  <circle cx="256" cy="256" r="146" fill="url(#r)"/>
+  <path d="M256 256 L356 156" stroke="#fff" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="30" fill="#0d0d0e" stroke="#fff" stroke-width="12"/>
 </svg>
