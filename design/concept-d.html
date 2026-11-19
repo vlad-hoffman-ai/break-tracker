@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Перерыв — концепция D «Постер»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Golos+Text:wght@500;700&family=Zen+Kaku+Gothic+New:wght@700&family=Dela+Gothic+One&family=Reggae+One&family=Stick&family=DotGothic16&family=Train+One&family=Yuji+Boku&display=swap" rel="stylesheet">
+<style>
+  :root { --display: "Rubik Mono One", sans-serif; --jp: "Zen Kaku Gothic New", sans-serif; --k: 1; --red: #e5261c; --white: #fff; --ink: #0d0d0e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 16px 48px; background: #1c1d1f; color: #d9d9d6; font: 500 14px/1.45 "Golos Text", system-ui, sans-serif; }
+  h1 { font: 400 20px var(--display); margin: 0 0 6px; color: #fff; }
+  p.lead { margin: 0 0 22px; max-width: 62ch; color: #a9aaa6; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 34px; }
+  h2 { font: 700 16px/1.3 "Golos Text", sans-serif; color: #fff; margin: 0 0 4px; } h2 + p { margin: 0 0 12px; color: #a9aaa6; max-width: 62ch; }
+  figure { margin: 0; }
+  figcaption { margin-top: 10px; color: #a9aaa6; }
+
+  /* ── окно 280×380 ── */
+  .win { position: relative; width: 280px; height: 380px; overflow: hidden; border-radius: 8px; background: #8f9fa5; color: var(--white); box-shadow: 0 18px 40px rgba(0,0,0,.5); user-select: none; }
+  .win .scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; display: block; transition: filter .6s; }
+  .over .scene { filter: brightness(.55) saturate(.8); }
+  .shade { position: absolute; inset: 0; background: linear-gradient(#0d0d0e55, #0d0d0e00 42%, #0d0d0e00 70%, #0d0d0e88); transition: background-color .6s; }
+  .rule { position: absolute; left: 13px; top: 15px; bottom: 15px; width: 2px; background: var(--red); }
+
+  .time { position: absolute; left: 0; right: 0; top: 22px; text-align: center; font: 400 60px/1 var(--display); letter-spacing: -.02em; white-space: nowrap; text-shadow: 0 2px 14px rgba(0,0,0,.25); }
+  .time i { font-style: normal; margin: 0 -.2em; }
+  .over .time { font-size: 49px; top: 28px; color: #ff4336; text-shadow: 0 0 22px rgba(255,50,30,.55); }
+  .word { position: absolute; right: 18px; top: 86px; font: 400 17px/1 var(--display); }
+  .jp { position: absolute; left: 0; right: 0; top: 114px; text-align: center; font: 700 15px/1 var(--jp); letter-spacing: .12em; }
+
+  .title { position: absolute; left: 0; right: 0; top: 70px; display: flex; justify-content: center; align-items: baseline; gap: 8px; font: 400 calc(24px * var(--k))/1 var(--display); text-shadow: 0 2px 12px rgba(0,0,0,.45); }
+  .title small { font: 700 13px/1 var(--jp); letter-spacing: .1em; opacity: .9; }
+  .kinds { position: absolute; left: 0; right: 0; top: 110px; display: flex; justify-content: center; gap: 8px; }
+  .kinds button { font: 700 13px/1 "Golos Text", sans-serif; color: #fff; background: #0d0d0e73; border: 1.5px solid #ffffff8c; border-radius: 99px; padding: 7px 13px; cursor: pointer; backdrop-filter: blur(3px); }
+  .kinds button[aria-checked="true"] { background: #fff; color: var(--ink); border-color: #fff; }
+
+  .go { position: absolute; left: 50%; top: 160px; width: 112px; height: 112px; margin-left: -56px; border-radius: 50%; border: 0; cursor: pointer; color: #fff;
+    background: radial-gradient(circle at 50% 32%, #ff5a4d, var(--red) 55%, #a8140d);
+    box-shadow: 0 0 0 5px #0d0d0e, 0 0 0 7px #d8d8d4, 0 0 0 9px #0d0d0e, 0 10px 26px rgba(0,0,0,.55), inset 0 -8px 14px rgba(0,0,0,.28), inset 0 5px 8px rgba(255,255,255,.3);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform .08s; }
+  .go:active { transform: scale(.95); }
+  .go b { font: 400 calc(18px * var(--k))/1 var(--display); }
+  .go span { font: 700 10px/1 var(--jp); letter-spacing: .3em; margin: 7px 0 0 .3em; opacity: .9; }
+
+  .back { position: absolute; left: 30px; right: 18px; bottom: 46px; height: 40px; border: 0; border-radius: 6px; background: #fff; color: var(--ink); font: 700 16px/1 "Golos Text", sans-serif; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+  .back:active { transform: translateY(1px); }
+  .cancel { position: absolute; left: 30px; right: 18px; bottom: auto; top: 271px; background: none; border: 0; color: #fff; font: 500 13px/1 "Golos Text", sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-shadow: 0 1px 6px #000; }
+
+  .day { position: absolute; left: 50%; transform: translateX(-50%); bottom: 15px; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; }
+  .day span { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #fff; }
+  .day span.big { width: 15px; height: 15px; }
+  .day span.used { background: #fff; }
+  .day span.now { background: var(--red); border-color: var(--red); box-shadow: 0 0 8px var(--red); }
+  .gear { position: absolute; right: 14px; top: 13px; width: 24px; height: 24px; background: none; border: 0; padding: 0; color: #fff; opacity: .8; cursor: pointer; }
+  [hidden] { display: none !important; }
+  /* тахометр на месте кнопки */
+  .gauge { position: absolute; left: 50%; top: 112px; width: 152px; height: 152px; margin-left: -76px; border-radius: 50%; background: #0b0b0dc7; backdrop-filter: blur(5px);
+    box-shadow: 0 0 0 2px #d8d8d4, 0 0 0 5px #0d0d0e, 0 12px 28px rgba(0,0,0,.55); animation: pop .35s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop { from { transform: scale(.72); opacity: 0; } }
+  .gauge svg { width: 100%; height: 100%; display: block; }
+  .gauge text { font: 400 11px var(--display); fill: #fff; text-anchor: middle; dominant-baseline: central; }
+  .gauge text.red { fill: #ff4336; } .gauge text.unit { font: 700 8.5px "Golos Text", sans-serif; fill: #ffffffb0; } .gauge text.t { font-size: calc(13px * var(--k)); } .gauge text:not(.unit):not(.t) { font-size: calc(11px * var(--k)); } .over .gauge text.t, .over .gauge text.unit { fill: #ff4336; }
+  .gauge .needle { transition: transform .25s linear; transform-origin: 80px 80px; }
+  .over .gauge { box-shadow: 0 0 0 2px #ff4336, 0 0 0 5px #0d0d0e, 0 0 26px rgba(255,50,30,.6); }
+  @media (prefers-reduced-motion: reduce) { .gauge { animation: none; } }
+</style>
+</head>
+<body>
+<h1 style="font-family:Rubik Mono One">Шрифты на выбор</h1>
+<p class="lead">Семь вариантов на одном и том же экране: готова, на перерыве, перебор. Все шрифты японских студий, с кириллицей, бесплатные. Японские знаки набраны тем же шрифтом.</p>
+<div id="fonts"></div>
+
+<script>
+const scene = '<img class="scene" src="bg.jpg" alt="">';
+
+const gear = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+const pad = (n) => String(n).padStart(2, '0');
+const fmt = (min, up) => { const s = up ? Math.ceil(min * 60) : Math.floor(min * 60); return `${pad(Math.floor(s / 60))}<i>:</i>${pad(s % 60)}`; };
+
+function dial(kind) {
+  const max = kind * 1.2, R = (d) => (d * Math.PI) / 180, ang = (m) => -135 + (270 * m) / max;
+  const pt = (m, r) => [80 + r * Math.sin(R(ang(m))), 80 - r * Math.cos(R(ang(m)))];
+  const arc = (m0, m1, r) => { const [x0, y0] = pt(m0, r), [x1, y1] = pt(m1, r); return `M${x0} ${y0} A${r} ${r} 0 ${ang(m1) - ang(m0) > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
+  let h = `<path d="${arc(0, kind, 66)}" fill="none" stroke="#ffffff55" stroke-width="2"/><path d="${arc(kind, max, 64)}" fill="none" stroke="#e5261c" stroke-width="6"/>`;
+  const step = kind / 15, big = kind / 3;
+  for (let m = 0; m <= max + 1e-6; m += step) {
+    const major = Math.abs(m / big - Math.round(m / big)) < 1e-6, [x0, y0] = pt(m, 67), [x1, y1] = pt(m, major ? 56 : 61);
+    h += `<path d="M${x0} ${y0} L${x1} ${y1}" stroke="${m > kind ? '#ff4336' : '#fff'}" stroke-width="${major ? 2.4 : 1.2}"/>`;
+    if (major) { const [x, y] = pt(m, 44); h += `<text x="${x}" y="${y}"${m >= kind ? ' class="red"' : ''}>${Math.round(m)}</text>`; }
+  }
+  return `<svg viewBox="0 0 160 160">${h}<text class="t" x="80" y="126" data-t></text><text class="unit" x="80" y="141" data-u></text>
+    <g class="needle"><path d="M78.2 92 L79.4 20 H80.6 L81.8 92 Z" fill="#ff3b2f"/></g><circle cx="80" cy="80" r="9" fill="#141416" stroke="#d8d8d4" stroke-width="1.5"/></svg>`;
+}
+
+function app(root, preset) {
+  let kind = 15, started = null, used = 0; // started — в «минутах» ускоренных часов
+  const now = () => performance.now() / 1000;
+  if (preset === 'running') { used = 2; kind = 30; started = now() - 11.4; used = 3; }
+  if (preset === 'overrun') { used = 2; started = now() - 16.3; }
+  root.innerHTML = `${scene}<div class="shade"></div><div class="rule"></div>
+    
+    <div class="title">Перерыв <small lang="ja">休憩</small></div>
+    <div class="kinds" role="radiogroup" aria-label="Длительность" data-kinds><button role="radio" data-k="15">15 минут</button><button role="radio" data-k="30">30 минут</button></div>
+    <button class="go" data-go aria-label="Начать перерыв"><b>СТАРТ</b><span>開始</span></button>
+    <div class="gauge" data-gauge hidden></div>
+    <button class="cancel" data-cancel>Отменить</button>
+    <button class="back" data-back>Я вернулась</button>
+    <button class="day" data-day aria-label="Перерывы за сегодня"></button>
+    <button class="gear" aria-label="Настройки">${gear}</button>`;
+  const q = (s) => root.querySelector(s);
+  q('[data-go]').onclick = () => { started = now(); used++; };
+  q('[data-back]').onclick = () => { started = null; kind = used === 2 ? 30 : 15; };
+  q('[data-cancel]').onclick = () => { started = null; used--; };
+  root.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { kind = +b.dataset.k; }));
+  return () => {
+    const e = started === null ? 0 : now() - started;
+    const ph = started === null ? 'ready' : e < kind ? 'running' : 'overrun', ready = ph === 'ready';
+    root.classList.toggle('over', ph === 'overrun');
+    q('[data-kinds]').hidden = !ready; q('[data-go]').hidden = !ready; q('[data-back]').hidden = ready;
+    q('[data-cancel]').hidden = !(ph === 'running' && e < 1);
+    root.querySelectorAll('[data-k]').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.k === kind)));
+    const g = q('[data-gauge]');
+    if (!ready && g.dataset.kind !== String(kind)) { g.innerHTML = dial(kind); g.dataset.kind = kind; }
+    if (ready) g.dataset.kind = '';
+    g.hidden = ready;
+    if (!ready) { const over = ph === 'overrun', m = Math.min(e, kind * 1.2) + (over && e > kind * 1.2 ? Math.sin(performance.now() / 60) * kind * .006 : 0);
+      g.querySelector('[data-t]').textContent = (over ? '+' + fmt(e - kind, false) : fmt(kind - e, true)).replace(/<\/?i>/g, '');
+      g.querySelector('[data-u]').textContent = over ? 'перебор' : 'осталось';
+      g.querySelector('.needle').style.transform = `rotate(${-135 + (270 * m) / (kind * 1.2)}deg)`; }
+    q('[data-day]').innerHTML = [0, 1, 2, 3, 4].map((i) => `<span class="${i === 2 ? 'big ' : ''}${i < used ? (i === used - 1 && !ready ? 'now' : 'used') : ''}"></span>`).join('');
+  };
+}
+
+const fonts = [
+  ['Dela Gothic One', 1.12, 'Жирный плакатный гротеск японской студии: так набирают заголовки манги и афиши. Ближе всего к буквам «TOKYO» на постере.'],
+  ['Reggae One', 1.3, 'Рубленые «кистевые» буквы из сёнэн-манги и аниме про гонки. Самый характерный.'],
+  ['Stick', 1.3, 'Буквы из прямых палочек, как катакана на вывесках. Лёгкий и современный.'],
+  ['DotGothic16', 1.35, 'Пиксельный шрифт 16-битных игр и старых автомобильных экранов.'],
+  ['Train One', 1.2, 'Контурные буквы с полосой внутри, как на табличках японских железных дорог.'],
+  ['Yuji Boku', 1.35, 'Каллиграфия кистью: спокойный традиционный вариант.'],
+  ['Rubik Mono One', 1, 'Тот, что стоит сейчас, для сравнения.'],
+];
+const draws = [];
+fonts.forEach(([name, k, note], i) => {
+  const box = document.createElement('section');
+  const fam = `"${name}", sans-serif`;
+  box.style.cssText = `--display:${fam};--k:${k}`;
+  box.innerHTML = `<h2>${i + 1}. ${name}</h2><p>${note}</p><div class="row"><div class="win"></div><div class="win"></div><div class="win"></div></div>`;
+  document.getElementById('fonts').append(box);
+  const w = box.querySelectorAll('.win');
+  draws.push(app(w[0]), app(w[1], 'running'), app(w[2], 'overrun'));
+});
+(function loop() { draws.forEach((d) => d()); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>

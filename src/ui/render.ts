@@ -1,5 +1,6 @@
 import { activeRecord, formatClock, todayRecords, view } from '../core/session';
 import type { AppState, BreakKind, Settings } from '../core/types';
+import { dialSvg, needleAngle } from './dial';
 import { journalLine } from './format';
 
 export interface Handlers {
@@ -12,40 +13,32 @@ export interface Handlers {
 
 const DAILY_15 = 4;
 const DAILY_30 = 1;
-const RING_R = 54;
-const RING_LEN = 2 * Math.PI * RING_R;
+
+const GEAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`;
 
 const TEMPLATE = `
-  <header class="bar">
-    <span class="title">Перерыв</span>
-    <button class="icon" data-el="gear" aria-label="Настройки" title="Настройки">⚙</button>
-  </header>
+  <div class="shade"></div>
+  <div class="rule"></div>
+  <div class="stage">
+  <h1 class="title">Перерыв <small lang="ja">休憩</small></h1>
 
-  <main class="stage">
-    <section class="ready" data-el="ready">
-      <div class="kinds" role="radiogroup" aria-label="Длительность">
-        <button role="radio" data-kind="15">15 мин</button>
-        <button role="radio" data-kind="30">30 мин</button>
-      </div>
-      <button class="go" data-el="start">Начать<br />перерыв</button>
-    </section>
+  <section class="ready" data-el="ready">
+    <div class="kinds" role="radiogroup" aria-label="Длительность">
+      <button role="radio" data-kind="15">15 минут</button>
+      <button role="radio" data-kind="30">30 минут</button>
+    </div>
+    <button class="go" data-el="start" aria-label="Начать перерыв"><b>СТАРТ</b><span lang="ja">開始</span></button>
+  </section>
 
-    <section class="active" data-el="active">
-      <div class="dial">
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle class="track" cx="60" cy="60" r="${RING_R}" />
-          <circle class="ring" data-el="ring" cx="60" cy="60" r="${RING_R}"
-            stroke-dasharray="${RING_LEN}" transform="rotate(-90 60 60)" />
-        </svg>
-        <div class="clock" data-el="clock" role="timer"></div>
-        <div class="caption" data-el="caption"></div>
-      </div>
-      <button class="back" data-el="finish">Я вернулась</button>
-      <button class="link" data-el="cancel">Отменить</button>
-    </section>
-  </main>
+  <section class="active" data-el="active">
+    <div class="gauge" data-el="gauge" role="timer"></div>
+    <button class="back" data-el="finish">Я вернулась</button>
+    <button class="link" data-el="cancel">Отменить</button>
+  </section>
 
   <button class="dots" data-el="dots" title="Перерывы за сегодня" aria-label="Перерывы за сегодня"></button>
+  </div>
+  <button class="gear" data-el="gear" aria-label="Настройки" title="Настройки">${GEAR}</button>
 
   <section class="panel" data-el="journal" hidden>
     <header class="bar"><span class="title">Сегодня</span>
@@ -74,9 +67,12 @@ export function mount(root: HTMLElement, h: Handlers): (s: AppState, now: number
   const ready = el('ready');
   const active = el('active');
   const kindButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-kind]')];
-  const ring = root.querySelector<SVGCircleElement>('[data-el="ring"]')!;
-  const clock = el('clock');
-  const caption = el('caption');
+  const gauge = el('gauge');
+  /** The face is redrawn only when the break length changes; its moving parts are looked up again then. */
+  let gaugeKind: BreakKind | null = null;
+  let clock!: SVGElement;
+  let caption!: SVGElement;
+  let needle!: SVGElement;
   const cancel = el('cancel');
   const dots = el('dots');
   const journal = el('journal');
@@ -165,19 +161,30 @@ export function mount(root: HTMLElement, h: Handlers): (s: AppState, now: number
       }
     } else {
       const over = v.phase === 'overrun';
+      if (gaugeKind !== v.kind) {
+        gaugeKind = v.kind;
+        gauge.innerHTML = dialSvg(v.kind);
+        const part = (name: string) => gauge.querySelector<SVGElement>(`[data-el="${name}"]`)!;
+        clock = part('clock');
+        caption = part('caption');
+        needle = part('needle');
+      }
       clock.textContent = over ? `+${formatClock(v.overrunMs, 'down')}` : formatClock(v.remainingMs);
-      caption.textContent = over ? 'перебор' : `из ${v.kind} мин`;
-      // The ring empties as the break is used up.
-      ring.style.strokeDashoffset = String(RING_LEN * v.progress);
+      caption.textContent = over ? 'перебор' : 'осталось';
+      const elapsedMin = v.kind * v.progress + v.overrunMs / 60_000;
+      needle.style.transform = `rotate(${needleAngle(elapsedMin, v.kind)}deg)`;
       cancel.hidden = !v.canCancel;
     }
 
-    const key = `${v.used15}/${v.used30}`;
+    // The break she is on right now is the last filled dot of its kind.
+    const live = v.phase === 'ready' ? 0 : v.kind;
+    const key = `${v.used15}/${v.used30}/${live}`;
     if (key !== dotsKey) {
       dotsKey = key;
-      const dot = (cls: string, used: boolean) => `<i class="dot ${cls}${used ? ' used' : ''}"></i>`;
-      const small = Array.from({ length: DAILY_15 }, (_, i) => dot('', i < v.used15));
-      const big = Array.from({ length: DAILY_30 }, (_, i) => dot('big', i < v.used30));
+      const dot = (cls: string, used: boolean, now: boolean) =>
+        `<i class="dot ${cls}${now ? ' now' : used ? ' used' : ''}"></i>`;
+      const small = Array.from({ length: DAILY_15 }, (_, i) => dot('', i < v.used15, live === 15 && i === v.used15 - 1));
+      const big = Array.from({ length: DAILY_30 }, (_, i) => dot('big', i < v.used30, live === 30 && i === v.used30 - 1));
       // The long break sits in the middle, the way the day usually goes.
       small.splice(DAILY_15 / 2, 0, ...big);
       const extra = Math.max(0, v.used15 - DAILY_15) + Math.max(0, v.used30 - DAILY_30);
