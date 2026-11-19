@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STATE, type AppState, type BreakKind } from '../src/core/types';
 import {
-  cancelBreak, finishBreak, formatClock, startBreak, suggestKind, view,
+  cancelBreak, finishBreak, formatClock, resetToday, startBreak, suggestKind, view,
 } from '../src/core/session';
 
 const MIN = 60_000;
@@ -122,5 +122,26 @@ describe('formatClock', () => {
   });
   it('shows zero', () => {
     expect(formatClock(0)).toBe('00:00');
+  });
+});
+
+describe('resetToday', () => {
+  const later = T0 + 10 * 60 * MIN;
+  it('clears today so the day starts over', () => {
+    const s = resetToday(withDone([15, 15, 30]), later);
+    expect(view(s, later)).toMatchObject({ phase: 'ready', kind: 15, used15: 0, used30: 0 });
+  });
+  it('also stops a running break', () => {
+    const s = resetToday(startBreak(withDone([15]), 15, later), later + MIN);
+    expect(s.records).toHaveLength(0);
+  });
+  it('keeps earlier days and the settings', () => {
+    const yesterday = withDone([15, 30], at(18, 13, 30));
+    const s = resetToday(finishBreak(startBreak(yesterday, 15, T0), T0 + 15 * MIN), later);
+    expect(s.records).toEqual(yesterday.records);
+    expect(s.settings).toBe(yesterday.settings);
+  });
+  it('returns the same state when there is nothing to clear', () => {
+    expect(resetToday(DEFAULT_STATE, T0)).toBe(DEFAULT_STATE);
   });
 });

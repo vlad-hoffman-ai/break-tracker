@@ -7,6 +7,7 @@ export interface Handlers {
   onFinish(): void;
   onCancel(): void;
   onSettings(patch: Partial<Settings>): void;
+  onReset(): void;
 }
 
 const DAILY_15 = 4;
@@ -59,6 +60,7 @@ const TEMPLATE = `
     <label class="row"><span>Громкость</span>
       <input type="range" min="0" max="1" step="0.05" data-el="volume" /></label>
     <label class="row"><span>Поверх всех окон</span><input type="checkbox" data-el="alwaysOnTop" /></label>
+    <button class="reset" data-el="reset"></button>
   </section>
 `;
 
@@ -83,6 +85,30 @@ export function mount(root: HTMLElement, h: Handlers): (s: AppState, now: number
   const soundOn = el<HTMLInputElement>('soundOn');
   const volume = el<HTMLInputElement>('volume');
   const alwaysOnTop = el<HTMLInputElement>('alwaysOnTop');
+
+  const reset = el('reset');
+  const RESET_TEXT = 'Сбросить перерывы за сегодня';
+  const RESET_CONFIRM_MS = 4000;
+  let resetTimer: number | undefined;
+  /** Back to the resting state; a second click is only a confirmation while armed. */
+  function disarmReset(): void {
+    window.clearTimeout(resetTimer);
+    reset.textContent = RESET_TEXT;
+    delete reset.dataset.armed;
+  }
+  disarmReset();
+  reset.addEventListener('click', () => {
+    if (reset.dataset.armed) {
+      disarmReset();
+      h.onReset();
+      settings.hidden = true;
+      return;
+    }
+    // Wiping the day is not undoable, so one stray click must not do it.
+    reset.dataset.armed = 'true';
+    reset.textContent = 'Точно сбросить? Нажмите ещё раз';
+    resetTimer = window.setTimeout(disarmReset, RESET_CONFIRM_MS);
+  });
 
   /** The user's own pick; null means "follow the suggestion". */
   let chosen: BreakKind | null = null;
@@ -115,6 +141,7 @@ export function mount(root: HTMLElement, h: Handlers): (s: AppState, now: number
     b.addEventListener('click', () => {
       journal.hidden = true;
       settings.hidden = true;
+      disarmReset();
     });
   }
   soundOn.addEventListener('change', () => h.onSettings({ soundOn: soundOn.checked }));

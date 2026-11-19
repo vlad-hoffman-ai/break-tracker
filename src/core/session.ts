@@ -56,6 +56,16 @@ export function cancelBreak(s: AppState, now: number): AppState {
   return { ...s, records: s.records.filter((r) => r !== active) };
 }
 
+/**
+ * Manual "start the day over": drops today's breaks and a running one.
+ * Earlier days stay, so the reset cannot eat history it does not show.
+ */
+export function resetToday(s: AppState, now: number): AppState {
+  const today = todayRecords(s, now);
+  const records = s.records.filter((r) => r.endedAt !== null && !today.includes(r));
+  return records.length === s.records.length ? s : { ...s, records };
+}
+
 export interface View {
   phase: 'ready' | 'running' | 'overrun';
   /** Suggested kind when ready, the running break's kind otherwise. */

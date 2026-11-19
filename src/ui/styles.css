@@ -108,3 +108,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; font-size: 14px; border-bottom: 1px solid var(--panel); }
 .row input[type="range"] { width: 120px; accent-color: var(--accent); }
 .row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.reset {
+  margin-top: auto; width: 100%; padding: 11px; border-radius: 12px;
+  border: 1px solid var(--line); color: var(--muted); font-size: 14px;
+}
+.reset:hover { background: var(--panel); color: var(--text); }
+.reset[data-armed] { border-color: var(--alert); color: var(--alert); }

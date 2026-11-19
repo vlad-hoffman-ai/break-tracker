@@ -1,6 +1,6 @@
 import { now } from './clock';
 import { alertSchedule } from './core/alerts';
-import { activeRecord, cancelBreak, durationMs, finishBreak, startBreak } from './core/session';
+import { activeRecord, cancelBreak, durationMs, finishBreak, resetToday, startBreak } from './core/session';
 import type { AppState } from './core/types';
 import { getPlatform } from './platform';
 import { playSound, unlockSound } from './sound';
@@ -14,6 +14,7 @@ const redraw = mount(document.getElementById('app')!, {
   onStart: (kind) => commit(startBreak(state, kind, now())),
   onFinish: () => commit(finishBreak(state, now())),
   onCancel: () => commit(cancelBreak(state, now())),
+  onReset: () => commit(resetToday(state, now())),
   onSettings: (patch) => {
     commit({ ...state, settings: { ...state.settings, ...patch } });
     // Let her hear the level she just picked.
