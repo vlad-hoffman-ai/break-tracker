@@ -17,15 +17,24 @@ describe('parseState', () => {
   it.each([
     ['nothing stored', null],
     ['broken JSON', '{'],
-    ['records of the wrong type', '{"records":"x","settings":{}}'],
-    ['an unknown break kind', JSON.stringify({ ...valid, records: [{ id: 'a', kind: 20, startedAt: 1, endedAt: 2 }] })],
-    ['two running breaks', JSON.stringify({ ...valid, records: [
-      { id: 'a', kind: 15, startedAt: 1, endedAt: null }, { id: 'b', kind: 15, startedAt: 2, endedAt: null },
-    ] })],
-    ['a volume out of range', JSON.stringify({ ...valid, settings: { ...valid.settings, volume: 7 } })],
     ['a non-object', '42'],
+    ['records of the wrong type', '{"records":"x","settings":{}}'],
   ])('falls back to defaults for %s', (_name, raw) => {
     expect(parseState(raw)).toEqual(DEFAULT_STATE);
+  });
+  it('drops a damaged record but keeps the good ones and the settings', () => {
+    const raw = JSON.stringify({ ...valid, records: [{ id: 'x', kind: 20, startedAt: 1, endedAt: 2 }, ...valid.records] });
+    expect(parseState(raw)).toEqual(valid);
+  });
+  it('keeps the breaks when the settings are damaged', () => {
+    const raw = JSON.stringify({ ...valid, settings: { ...valid.settings, volume: 7 } });
+    expect(parseState(raw)).toEqual({ records: valid.records, settings: DEFAULT_STATE.settings });
+  });
+  it('keeps only the latest of two running breaks', () => {
+    const raw = JSON.stringify({ ...valid, records: [
+      { id: 'a', kind: 15, startedAt: 1, endedAt: null }, { id: 'b', kind: 15, startedAt: 2, endedAt: null },
+    ] });
+    expect(parseState(raw).records.map((r) => r.id)).toEqual(['b']);
   });
 });
 

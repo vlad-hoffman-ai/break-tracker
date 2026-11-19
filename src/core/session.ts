@@ -2,6 +2,11 @@ import { dayKey } from './day';
 import type { AppState, BreakKind, BreakRecord } from './types';
 
 export const CANCEL_WINDOW_MS = 60_000;
+/**
+ * The buttons of the running screen appear where the start button was, so the
+ * second click of a double click lands on them. Ignore them for a moment.
+ */
+export const START_GUARD_MS = 1000;
 
 export function durationMs(kind: BreakKind): number {
   return kind * 60_000;
@@ -31,10 +36,14 @@ export function startBreak(s: AppState, kind: BreakKind, now: number): AppState 
 
 export function finishBreak(s: AppState, now: number): AppState {
   const active = activeRecord(s);
-  if (!active) return s;
+  if (!active || justStarted(active, now)) return s;
   // A clock moved backwards must not produce a break that ends before it starts.
   const endedAt = Math.max(now, active.startedAt);
   return { ...s, records: s.records.map((r) => (r === active ? { ...r, endedAt } : r)) };
+}
+
+function justStarted(r: BreakRecord, now: number): boolean {
+  return now >= r.startedAt && now - r.startedAt < START_GUARD_MS;
 }
 
 function withinCancelWindow(r: BreakRecord, now: number): boolean {
@@ -43,7 +52,7 @@ function withinCancelWindow(r: BreakRecord, now: number): boolean {
 
 export function cancelBreak(s: AppState, now: number): AppState {
   const active = activeRecord(s);
-  if (!active || !withinCancelWindow(active, now)) return s;
+  if (!active || justStarted(active, now) || !withinCancelWindow(active, now)) return s;
   return { ...s, records: s.records.filter((r) => r !== active) };
 }
 

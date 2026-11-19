@@ -27,13 +27,13 @@ export function alertSchedule(r: BreakRecord): Alert[] {
 }
 
 /**
- * The alert to play now: the latest one that became due in (afterMs, now].
- * After sleep or a restart several may be overdue; only one should sound.
+ * The alert to play now, out of those that became due in (afterMs, now].
+ * After sleep or a restart several may be overdue and only one should sound:
+ * the main signal if it was among them (she has not heard it yet), otherwise
+ * the latest.
  */
 export function dueAlert(schedule: Alert[], afterMs: number, now: number): Alert | null {
-  let latest: Alert | null = null;
-  for (const a of schedule) {
-    if (a.atMs > afterMs && a.atMs <= now && (!latest || a.atMs > latest.atMs)) latest = a;
-  }
-  return latest;
+  const due = schedule.filter((a) => a.atMs > afterMs && a.atMs <= now);
+  if (due.length === 0) return null;
+  return due.find((a) => a.kind === 'end') ?? due.reduce((x, y) => (y.atMs > x.atMs ? y : x));
 }

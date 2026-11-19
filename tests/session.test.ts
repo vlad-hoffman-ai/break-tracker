@@ -89,6 +89,20 @@ describe('cancelBreak', () => {
   });
 });
 
+describe('a double click on start', () => {
+  const running = startBreak(DEFAULT_STATE, 15, T0);
+  it('does not finish the break it just started', () => {
+    expect(finishBreak(running, T0 + 300)).toBe(running);
+  });
+  it('does not cancel the break it just started', () => {
+    expect(cancelBreak(running, T0 + 300)).toBe(running);
+  });
+  it('lets her finish or cancel a second later', () => {
+    expect(finishBreak(running, T0 + 1500).records[0].endedAt).toBe(T0 + 1500);
+    expect(cancelBreak(running, T0 + 1500).records).toHaveLength(0);
+  });
+});
+
 describe('finishBreak', () => {
   it('closes the break and returns to ready', () => {
     const s = finishBreak(startBreak(DEFAULT_STATE, 15, T0), T0 + 10 * MIN);

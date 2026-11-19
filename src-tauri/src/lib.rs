@@ -19,6 +19,7 @@ struct BreakState {
     ends_at_ms: Option<i64>,
     schedule: Vec<AlertDto>,
     last_check_ms: i64,
+    always_on_top: bool,
 }
 
 type Shared = Arc<Mutex<BreakState>>;
@@ -41,7 +42,8 @@ fn set_break(state: State<Shared>, ends_at_ms: Option<i64>, schedule: Vec<AlertD
 }
 
 #[tauri::command]
-fn set_always_on_top(window: WebviewWindow, on: bool) {
+fn set_always_on_top(state: State<Shared>, window: WebviewWindow, on: bool) {
+    state.lock().unwrap().always_on_top = on;
     let _ = window.set_always_on_top(on);
 }
 
@@ -56,17 +58,28 @@ fn show_and_focus(app: &AppHandle) {
 /// Bring the window up when time runs out without taking the keyboard:
 /// she may already be back and typing to a customer.
 #[cfg(windows)]
-fn show_quietly(w: &WebviewWindow) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
-    if let Ok(hwnd) = w.hwnd() {
-        unsafe {
-            ShowWindow(hwnd.0 as _, SW_SHOWNOACTIVATE);
+fn show_quietly(w: &WebviewWindow, keep_on_top: bool) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, ShowWindow, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE,
+        SWP_NOSIZE, SW_SHOWNOACTIVATE,
+    };
+    let Ok(hwnd) = w.hwnd() else { return };
+    let hwnd = hwnd.0 as _;
+    const FLAGS: u32 = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE;
+    unsafe {
+        ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        // Showing does not lift a window that is merely covered by others.
+        // Raise it above everything, then drop the "always" part again if she
+        // has that setting off.
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, FLAGS);
+        if !keep_on_top {
+            SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, FLAGS);
         }
     }
 }
 
 #[cfg(not(windows))]
-fn show_quietly(w: &WebviewWindow) {
+fn show_quietly(w: &WebviewWindow, _keep_on_top: bool) {
     let _ = w.show();
 }
 
@@ -77,11 +90,11 @@ fn spawn_watcher(app: AppHandle, state: Shared) {
             thread::sleep(TICK);
             // Wall clock on every pass, so sleep or a stalled thread cannot make us drift.
             let now = now_ms();
-            let (tooltip, due) = {
+            let (tooltip, due, keep_on_top) = {
                 let mut s = state.lock().unwrap();
                 let due = latest_due(&s.schedule, s.last_check_ms, now);
                 s.last_check_ms = now;
-                (tooltip_text(s.ends_at_ms, now), due)
+                (tooltip_text(s.ends_at_ms, now), due, s.always_on_top)
             };
 
             if tooltip != shown_tooltip {
@@ -94,7 +107,7 @@ fn spawn_watcher(app: AppHandle, state: Shared) {
             if let Some(alert) = due {
                 if alert.kind == "end" {
                     if let Some(w) = app.get_webview_window(WINDOW) {
-                        show_quietly(&w);
+                        show_quietly(&w, keep_on_top);
                     }
                 }
                 let _ = app.emit("alert-due", alert);

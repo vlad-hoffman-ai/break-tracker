@@ -31,7 +31,10 @@ describe('dueAlert', () => {
   it('does not repeat an alert already seen at the boundary', () => {
     expect(dueAlert(schedule, 840_000, 850_000)).toBeNull();
   });
-  it('collapses several missed alerts into the latest one', () => {
-    expect(dueAlert(schedule, 0, 1_100_000)).toEqual({ atMs: 1_080_000, kind: 'remind' });
+  it('collapses several missed reminders into the latest one', () => {
+    expect(dueAlert(schedule, 950_000, 1_100_000)).toEqual({ atMs: 1_080_000, kind: 'remind' });
+  });
+  it('plays the main signal when the end was slept through, not a reminder', () => {
+    expect(dueAlert(schedule, 0, 1_100_000)).toEqual({ atMs: 900_000, kind: 'end' });
   });
 });

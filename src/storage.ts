@@ -24,7 +24,10 @@ function isSettings(x: unknown): x is Settings {
   );
 }
 
-/** Anything that is not a well-formed state becomes the default: a damaged file must not brick the app. */
+/**
+ * Reads whatever can be salvaged: a damaged entry must neither brick the app
+ * nor take the rest of the day's breaks down with it.
+ */
 export function parseState(raw: string | null): AppState {
   if (raw === null) return DEFAULT_STATE;
   let data: unknown;
@@ -35,11 +38,22 @@ export function parseState(raw: string | null): AppState {
   }
   if (typeof data !== 'object' || data === null) return DEFAULT_STATE;
   const { records, settings } = data as Record<string, unknown>;
-  if (!Array.isArray(records) || !records.every(isRecord) || !isSettings(settings)) return DEFAULT_STATE;
-  if (records.filter((r) => r.endedAt === null).length > 1) return DEFAULT_STATE;
+
+  let good: BreakRecord[] = Array.isArray(records)
+    ? records.filter(isRecord).map((r) => ({ id: r.id, kind: r.kind, startedAt: r.startedAt, endedAt: r.endedAt }))
+    : [];
+  // Only one break can be running; if the file claims more, trust the latest.
+  const running = good.filter((r) => r.endedAt === null);
+  if (running.length > 1) {
+    const latest = running.reduce((x, y) => (y.startedAt > x.startedAt ? y : x));
+    good = good.filter((r) => r.endedAt !== null || r === latest);
+  }
+
   return {
-    records: records.map((r) => ({ id: r.id, kind: r.kind, startedAt: r.startedAt, endedAt: r.endedAt })),
-    settings: { volume: settings.volume, soundOn: settings.soundOn, alwaysOnTop: settings.alwaysOnTop },
+    records: good,
+    settings: isSettings(settings)
+      ? { volume: settings.volume, soundOn: settings.soundOn, alwaysOnTop: settings.alwaysOnTop }
+      : DEFAULT_STATE.settings,
   };
 }
 
