@@ -1,3 +1,5 @@
+import type { AccentId, Background, FontId } from './look';
+
 export type BreakKind = 15 | 30;
 
 export interface BreakRecord {
@@ -14,6 +16,9 @@ export interface Settings {
   volume: number;
   soundOn: boolean;
   alwaysOnTop: boolean;
+  font: FontId;
+  accent: AccentId;
+  background: Background;
 }
 
 export interface AppState {
@@ -23,5 +28,7 @@ export interface AppState {
 
 export const DEFAULT_STATE: AppState = Object.freeze({
   records: Object.freeze([]) as unknown as BreakRecord[],
-  settings: Object.freeze({ volume: 0.7, soundOn: true, alwaysOnTop: true }),
+  settings: Object.freeze({
+    volume: 0.7, soundOn: true, alwaysOnTop: true, font: 'poster', accent: 'red', background: 'default',
+  } satisfies Settings),
 });

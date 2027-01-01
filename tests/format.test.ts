@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { journalLine } from '../src/ui/format';
+import { formatTime, journalLine } from '../src/ui/format';
 
 const at = (h: number, m: number, s = 0) => new Date(2026, 10, 19, h, m, s).getTime();
+
+describe('formatTime', () => {
+  it('shows hours and minutes without seconds', () => {
+    expect(formatTime(at(12, 15))).toBe('12:15');
+    expect(formatTime(at(12, 15, 59))).toBe('12:15');
+  });
+  it('pads both parts', () => {
+    expect(formatTime(at(0, 5))).toBe('00:05');
+  });
+});
 
 describe('journalLine', () => {
   it('shows kind and real times', () => {

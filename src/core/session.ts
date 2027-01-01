@@ -70,6 +70,8 @@ export interface View {
   phase: 'ready' | 'running' | 'overrun';
   /** Suggested kind when ready, the running break's kind otherwise. */
   kind: BreakKind;
+  /** When the running break is over, epoch ms; 0 when ready. */
+  endsAtMs: number;
   remainingMs: number;
   overrunMs: number;
   /** Elapsed share of the break, 0..1. */
@@ -90,22 +92,23 @@ export function view(s: AppState, now: number): View {
 
   if (!active) {
     return {
-      phase: 'ready', kind: suggestKind(s, now), remainingMs: 0, overrunMs: 0,
+      phase: 'ready', kind: suggestKind(s, now), endsAtMs: 0, remainingMs: 0, overrunMs: 0,
       progress: 0, canCancel: false, used15, used30,
     };
   }
 
   const total = durationMs(active.kind);
+  const endsAtMs = active.startedAt + total;
   const elapsed = Math.max(0, now - active.startedAt);
   const canCancel = withinCancelWindow(active, now);
   if (elapsed >= total) {
     return {
-      phase: 'overrun', kind: active.kind, remainingMs: 0, overrunMs: elapsed - total,
+      phase: 'overrun', kind: active.kind, endsAtMs, remainingMs: 0, overrunMs: elapsed - total,
       progress: 1, canCancel, used15, used30,
     };
   }
   return {
-    phase: 'running', kind: active.kind, remainingMs: total - elapsed, overrunMs: 0,
+    phase: 'running', kind: active.kind, endsAtMs, remainingMs: total - elapsed, overrunMs: 0,
     progress: elapsed / total, canCancel, used15, used30,
   };
 }

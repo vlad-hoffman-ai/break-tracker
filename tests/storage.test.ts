@@ -7,7 +7,7 @@ const valid: AppState = {
     { id: 'a', kind: 15, startedAt: 1000, endedAt: 2000 },
     { id: 'b', kind: 30, startedAt: 3000, endedAt: null },
   ],
-  settings: { volume: 0.4, soundOn: false, alwaysOnTop: false },
+  settings: { volume: 0.4, soundOn: false, alwaysOnTop: false, font: 'soft', accent: 'blue', background: 'custom' },
 };
 
 describe('parseState', () => {
@@ -27,8 +27,18 @@ describe('parseState', () => {
     expect(parseState(raw)).toEqual(valid);
   });
   it('keeps the breaks when the settings are damaged', () => {
-    const raw = JSON.stringify({ ...valid, settings: { ...valid.settings, volume: 7 } });
+    const raw = JSON.stringify({ ...valid, settings: 'x' });
     expect(parseState(raw)).toEqual({ records: valid.records, settings: DEFAULT_STATE.settings });
+  });
+  it('keeps settings saved before fonts, colours and photos existed', () => {
+    const raw = JSON.stringify({ ...valid, settings: { volume: 0.4, soundOn: false, alwaysOnTop: false } });
+    expect(parseState(raw).settings).toEqual({
+      volume: 0.4, soundOn: false, alwaysOnTop: false, font: 'poster', accent: 'red', background: 'default',
+    });
+  });
+  it('replaces only the setting it does not recognise', () => {
+    const raw = JSON.stringify({ ...valid, settings: { ...valid.settings, accent: 'mud' } });
+    expect(parseState(raw).settings).toEqual({ ...valid.settings, accent: 'red' });
   });
   it('keeps only the latest of two running breaks', () => {
     const raw = JSON.stringify({ ...valid, records: [

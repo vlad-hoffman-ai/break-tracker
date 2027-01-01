@@ -1,7 +1,12 @@
 import { activeRecord, formatClock, todayRecords, view } from '../core/session';
 import type { AppState, BreakKind, Settings } from '../core/types';
 import { dialSvg, needleAngle } from './dial';
-import { journalLine } from './format';
+import { formatTime, journalLine } from './format';
+import { LOOK, mountLook } from './look-panel';
+import { ACTIVE, READY } from './poster';
+
+/** From package.json, filled in by Vite. */
+declare const __APP_VERSION__: string;
 
 export interface Handlers {
   onStart(kind: BreakKind): void;
@@ -20,20 +25,10 @@ const TEMPLATE = `
   <div class="shade"></div>
   <div class="rule"></div>
   <div class="stage">
-  <h1 class="title">Перерыв <small lang="ja">休憩</small></h1>
-
-  <section class="ready" data-el="ready">
-    <div class="kinds" role="radiogroup" aria-label="Длительность">
-      <button role="radio" data-kind="15">15 минут</button>
-      <button role="radio" data-kind="30">30 минут</button>
-    </div>
-    <button class="go" data-el="start" aria-label="Начать перерыв"><b>СТАРТ</b><span lang="ja">開始</span></button>
+  <section class="ready" data-el="ready">${READY}
   </section>
 
-  <section class="active" data-el="active">
-    <div class="gauge" data-el="gauge" role="timer"></div>
-    <button class="back" data-el="finish">Я вернулась</button>
-    <button class="link" data-el="cancel">Отменить</button>
+  <section class="active" data-el="active">${ACTIVE}
   </section>
 
   <button class="dots" data-el="dots" title="Перерывы за сегодня" aria-label="Перерывы за сегодня"></button>
@@ -49,12 +44,15 @@ const TEMPLATE = `
   <section class="panel" data-el="settings" hidden>
     <header class="bar"><span class="title">Настройки</span>
       <button class="icon" data-close aria-label="Закрыть">✕</button></header>
+    <button class="row" data-el="openLook"><span>Оформление</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <label class="row"><span>Звук</span><input type="checkbox" data-el="soundOn" /></label>
     <label class="row"><span>Громкость</span>
       <input type="range" min="0" max="1" step="0.05" data-el="volume" /></label>
     <label class="row"><span>Поверх всех окон</span><input type="checkbox" data-el="alwaysOnTop" /></label>
     <button class="reset" data-el="reset"></button>
+    <p class="version">Версия ${__APP_VERSION__}</p>
   </section>
+  ${LOOK}
 `;
 
 /** Builds the UI once and returns a function that brings it in line with the state. */
@@ -67,6 +65,7 @@ export function mount(root: HTMLElement, h: Handlers): (s: AppState, now: number
   const ready = el('ready');
   const active = el('active');
   const kindButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-kind]')];
+  const backAt = el('backAt');
   const gauge = el('gauge');
   /** The face is redrawn only when the break length changes; its moving parts are looked up again then. */
   let gaugeKind: BreakKind | null = null;
@@ -78,6 +77,8 @@ export function mount(root: HTMLElement, h: Handlers): (s: AppState, now: number
   const journal = el('journal');
   const list = el('list');
   const settings = el('settings');
+  const look = el('look');
+  const dress = mountLook(root, (patch) => h.onSettings(patch));
   const soundOn = el<HTMLInputElement>('soundOn');
   const volume = el<HTMLInputElement>('volume');
   const alwaysOnTop = el<HTMLInputElement>('alwaysOnTop');
@@ -125,6 +126,14 @@ export function mount(root: HTMLElement, h: Handlers): (s: AppState, now: number
   el('finish').addEventListener('click', () => h.onFinish());
   cancel.addEventListener('click', () => h.onCancel());
 
+  el('openLook').addEventListener('click', () => {
+    settings.hidden = true;
+    look.hidden = false;
+  });
+  el('lookBack').addEventListener('click', () => {
+    look.hidden = true;
+    settings.hidden = false;
+  });
   dots.addEventListener('click', () => {
     settings.hidden = true;
     journal.hidden = false;
@@ -137,6 +146,7 @@ export function mount(root: HTMLElement, h: Handlers): (s: AppState, now: number
     b.addEventListener('click', () => {
       journal.hidden = true;
       settings.hidden = true;
+      look.hidden = true;
       disarmReset();
     });
   }
@@ -151,6 +161,7 @@ export function mount(root: HTMLElement, h: Handlers): (s: AppState, now: number
     last = { s, now };
     const v = view(s, now);
     root.dataset.phase = v.phase;
+    dress(s.settings);
     ready.hidden = v.phase !== 'ready';
     active.hidden = v.phase === 'ready';
 
@@ -169,6 +180,7 @@ export function mount(root: HTMLElement, h: Handlers): (s: AppState, now: number
         caption = part('caption');
         needle = part('needle');
       }
+      backAt.textContent = formatTime(v.endsAtMs);
       clock.textContent = over ? `+${formatClock(v.overrunMs, 'down')}` : formatClock(v.remainingMs);
       caption.textContent = over ? 'перебор' : 'осталось';
       const elapsedMin = v.kind * v.progress + v.overrunMs / 60_000;

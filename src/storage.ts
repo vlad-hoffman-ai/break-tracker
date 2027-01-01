@@ -1,3 +1,4 @@
+import { ACCENTS, BACKGROUNDS, FONTS } from './core/look';
 import { DEFAULT_STATE, type AppState, type BreakRecord, type Settings } from './core/types';
 
 export const STORAGE_KEY = 'break-tracker/v1';
@@ -14,14 +15,20 @@ function isRecord(x: unknown): x is BreakRecord {
   );
 }
 
-function isSettings(x: unknown): x is Settings {
-  if (typeof x !== 'object' || x === null) return false;
-  const s = x as Record<string, unknown>;
-  return (
-    typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 &&
-    typeof s.soundOn === 'boolean' &&
-    typeof s.alwaysOnTop === 'boolean'
-  );
+/** Field by field: settings saved by an older version lack the newer ones and must not be lost for it. */
+function parseSettings(x: unknown): Settings {
+  const s = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
+  const d = DEFAULT_STATE.settings;
+  const oneOf = <T extends string>(ids: readonly T[], v: unknown, fallback: T) =>
+    ids.find((id) => id === v) ?? fallback;
+  return {
+    volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : d.volume,
+    soundOn: typeof s.soundOn === 'boolean' ? s.soundOn : d.soundOn,
+    alwaysOnTop: typeof s.alwaysOnTop === 'boolean' ? s.alwaysOnTop : d.alwaysOnTop,
+    font: oneOf(FONTS.map((f) => f.id), s.font, d.font),
+    accent: oneOf(ACCENTS.map((a) => a.id), s.accent, d.accent),
+    background: oneOf(BACKGROUNDS, s.background, d.background),
+  };
 }
 
 /**
@@ -51,9 +58,7 @@ export function parseState(raw: string | null): AppState {
 
   return {
     records: good,
-    settings: isSettings(settings)
-      ? { volume: settings.volume, soundOn: settings.soundOn, alwaysOnTop: settings.alwaysOnTop }
-      : DEFAULT_STATE.settings,
+    settings: parseSettings(settings),
   };
 }
 

@@ -59,6 +59,11 @@ describe('view', () => {
     expect(v).toMatchObject({ phase: 'running', kind: 15, remainingMs: 60_000, overrunMs: 0, canCancel: false });
     expect(v.progress).toBeCloseTo(14 / 15);
   });
+  it('knows when she is due back, before and after time runs out', () => {
+    expect(view(running, T0 + MIN).endsAtMs).toBe(at(19, 13, 45));
+    expect(view(running, T0 + 20 * MIN).endsAtMs).toBe(at(19, 13, 45));
+    expect(view(startBreak(DEFAULT_STATE, 30, T0), T0).endsAtMs).toBe(at(19, 14, 0));
+  });
   it('counts up in overrun', () => {
     const v = view(running, T0 + 16 * MIN + 20_000);
     expect(v).toMatchObject({ phase: 'overrun', overrunMs: 80_000, remainingMs: 0, progress: 1 });

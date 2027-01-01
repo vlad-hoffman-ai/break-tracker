@@ -1,47 +1,68 @@
 @import "@fontsource/dela-gothic-one/cyrillic-400.css";
 @import "@fontsource/dela-gothic-one/latin-400.css";
+@import "@fontsource/nunito/cyrillic-600.css";
+@import "@fontsource/nunito/latin-600.css";
+@import "@fontsource/nunito/cyrillic-700.css";
+@import "@fontsource/nunito/latin-700.css";
+@import "@fontsource/nunito/cyrillic-900.css";
+@import "@fontsource/nunito/latin-900.css";
+@import "@fontsource/oswald/cyrillic-600.css";
+@import "@fontsource/oswald/latin-600.css";
 
-/* A photo poster: the picture fills the window, white type and one red control sit on top of it. */
+/* A photo poster: the picture fills the window, white type and one accent colour sit on top of it. */
 :root {
   /* One design pixel: the layout is drawn for a 280×380 window and scales with whatever window it gets. */
   --u: min(100vw / 280, 100vh / 380);
   --ink: #0d0d0e;
   --white: #fff;
-  --red: #e5261c;
-  --red-hot: #ff4336;
+  /* --accent, --on-accent, --photo and --dim are replaced from look-panel.ts with what she chose. */
+  --accent: #e5261c;
+  --on-accent: #fff;
+  --accent-hot: oklch(from var(--accent) calc(l + 0.075) c h);
+  --accent-light: oklch(from var(--accent) calc(l + 0.1) calc(c * 0.9) h);
+  --accent-deep: oklch(from var(--accent) calc(l - 0.135) calc(c * 0.8) h);
+  /* Running late stays red whatever the accent is: a green "you are late" would read as fine. */
+  --alarm: #ff4336;
+  --default-photo: url("../assets/bg.jpg");
+  --photo: var(--default-photo);
+  /* Extra darkening for a bright photo, 0..1. */
+  --dim: 0;
   --soft: #ffffffb0;
-  --display: "Dela Gothic One", "Segoe UI", sans-serif;
   --jp: "Yu Gothic UI", "Meiryo", "Hiragino Sans", sans-serif;
-  font-family: "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
 }
+
+/* --size evens out how large the faces look at the same font size. */
+:root, [data-font="poster"] { --display: "Dela Gothic One", "Segoe UI", sans-serif; --weight: 400; --size: 1; --text: "Segoe UI", system-ui, sans-serif; }
+[data-font="soft"] { --display: "Nunito", "Segoe UI", sans-serif; --weight: 900; --size: 1.12; --text: "Nunito", "Segoe UI", system-ui, sans-serif; }
+[data-font="narrow"] { --display: "Oswald", "Segoe UI", sans-serif; --weight: 600; --size: 1.15; --text: "Segoe UI", system-ui, sans-serif; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
 html, body { height: 100%; margin: 0; }
-body { background: var(--ink); color: var(--white); user-select: none; overflow: hidden; }
+body { background: var(--ink); color: var(--white); user-select: none; overflow: hidden; font-family: var(--text); }
 
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: calc(2 * var(--u)) solid var(--white); outline-offset: calc(2 * var(--u)); }
 
 .app {
   position: relative; height: 100%; overflow: hidden;
-  background: #50585c url("../assets/bg.jpg") 50% 80% / cover no-repeat;
+  background: #50585c var(--photo) 50% 80% / cover no-repeat;
 }
 .shade {
-  position: absolute; inset: 0; transition: background-color 0.6s;
+  position: absolute; inset: 0; transition: background-color 0.6s; background-color: rgb(10 10 12 / var(--dim));
   background-image: linear-gradient(#0d0d0e66, #0d0d0e00 45%, #0d0d0e00 70%, #0d0d0e99);
 }
-.app[data-phase="overrun"] .shade { background-color: #0a0a0c8c; }
+.app[data-phase="overrun"] > .shade { background-color: rgb(10 10 12 / max(0.55, var(--dim))); }
 /* Everything but the photo, the line and the gear lives on a 280×380 stage centred in the window. */
 .stage { position: absolute; left: 50%; top: 50%; width: calc(280 * var(--u)); height: calc(380 * var(--u)); transform: translate(-50%, -50%); }
-.rule { position: absolute; left: calc(13 * var(--u)); top: calc(15 * var(--u)); bottom: calc(15 * var(--u)); width: calc(2 * var(--u)); background: var(--red); }
+.rule { position: absolute; left: calc(13 * var(--u)); top: calc(15 * var(--u)); bottom: calc(15 * var(--u)); width: calc(2 * var(--u)); background: var(--accent); }
 
 .title {
   position: absolute; left: 0; right: 0; top: calc(70 * var(--u)); margin: 0;
   display: flex; justify-content: center; align-items: baseline; gap: calc(8 * var(--u));
-  font: 400 calc(27 * var(--u))/1 var(--display); text-shadow: 0 calc(2 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / 0.45);
+  font: var(--weight) calc(27 * var(--u) * var(--size))/1 var(--display); text-shadow: 0 calc(2 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / 0.45);
 }
 .title small { font: 700 calc(13 * var(--u))/1 var(--jp); letter-spacing: 0.1em; opacity: 0.9; }
 
@@ -55,14 +76,25 @@ button:focus-visible, input:focus-visible { outline: calc(2 * var(--u)) solid va
 .go {
   position: absolute; left: 50%; top: calc(160 * var(--u)); width: calc(112 * var(--u)); height: calc(112 * var(--u)); margin-left: calc(-56 * var(--u)); border-radius: 50%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 50% 32%, #ff5a4d, var(--red) 55%, #a8140d);
+  background: radial-gradient(circle at 50% 32%, var(--accent-light), var(--accent) 55%, var(--accent-deep));
   box-shadow: 0 0 0 calc(5 * var(--u)) var(--ink), 0 0 0 calc(7 * var(--u)) #d8d8d4, 0 0 0 calc(9 * var(--u)) var(--ink), 0 calc(10 * var(--u)) calc(26 * var(--u)) rgb(0 0 0 / 0.55),
     inset 0 calc(-8 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / 0.28), inset 0 calc(5 * var(--u)) calc(8 * var(--u)) rgb(255 255 255 / 0.3);
-  transition: transform 0.08s;
+  color: var(--on-accent); transition: transform 0.08s;
 }
 .go:active { transform: scale(0.95); }
-.go b { font: 400 calc(20 * var(--u))/1 var(--display); }
+.go b { font: var(--weight) calc(20 * var(--u) * var(--size))/1 var(--display); }
 .go span { font: 700 calc(10 * var(--u))/1 var(--jp); letter-spacing: 0.3em; margin: calc(7 * var(--u)) 0 0 0.3em; opacity: 0.9; }
+
+/* During a break the headline is the time to be back; the countdown on the dial below is secondary. */
+.back-at {
+  position: absolute; left: 0; right: 0; top: calc(26 * var(--u)); margin: 0;
+  display: flex; flex-direction: column; align-items: center; gap: calc(7 * var(--u));
+  font-size: calc(13 * var(--u)); font-weight: 600; line-height: 1; text-shadow: 0 calc(2 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / 0.45);
+}
+.back-at b { font: var(--weight) calc(54 * var(--u) * var(--size))/1 var(--display); }
+/* Oswald digits are tall and sit low in their line. */
+[data-font="narrow"] .back-at b { margin-top: calc(-6 * var(--u)); }
+.app[data-phase="overrun"] > .stage .back-at b { color: var(--alarm); }
 
 /* The tachometer takes the button's place while a break is running. */
 .gauge {
@@ -75,22 +107,22 @@ button:focus-visible, input:focus-visible { outline: calc(2 * var(--u)) solid va
 .gauge svg { width: 100%; height: 100%; display: block; }
 .gauge path { fill: none; }
 .gauge .scale { stroke: #ffffff55; stroke-width: 2; }
-.gauge .zone { stroke: var(--red); stroke-width: 6; }
+.gauge .zone { stroke: var(--accent); stroke-width: 6; }
 .gauge .tick { stroke: var(--white); stroke-width: 1.2; }
 .gauge .tick.major { stroke-width: 2.4; }
-.gauge .tick.red { stroke: var(--red-hot); }
-.gauge text { fill: var(--white); text-anchor: middle; dominant-baseline: central; font: 400 12px var(--display); }
-.gauge text.red { fill: var(--red-hot); }
-.gauge text.clock { font-size: 14.5px; }
-.gauge text.caption { font: 600 8.5px "Segoe UI", system-ui, sans-serif; fill: var(--soft); }
+.gauge .tick.red { stroke: var(--accent-hot); }
+.gauge text { fill: var(--white); text-anchor: middle; dominant-baseline: central; font: var(--weight) calc(12px * var(--size)) var(--display); font-variant-numeric: tabular-nums; }
+.gauge text.red { fill: var(--accent-hot); }
+.gauge text.clock { font-size: calc(14.5px * var(--size)); }
+.gauge text.caption { font: 600 8.5px var(--text); fill: var(--soft); }
 .gauge .needle { transform-origin: 80px 80px; transition: transform 0.25s linear; }
-.gauge .needle path { fill: #ff3b2f; }
+.gauge .needle path { fill: var(--accent-hot); }
 .gauge .hub { fill: #141416; stroke: #d8d8d4; stroke-width: 1.5; }
-.app[data-phase="overrun"] .gauge { box-shadow: 0 0 0 calc(2 * var(--u)) var(--red-hot), 0 0 0 calc(5 * var(--u)) var(--ink), 0 0 calc(26 * var(--u)) rgb(255 50 30 / 0.6); }
-.app[data-phase="overrun"] .gauge text.clock,
-.app[data-phase="overrun"] .gauge text.caption { fill: var(--red-hot); }
+.app[data-phase="overrun"] > .stage .gauge { box-shadow: 0 0 0 calc(2 * var(--u)) var(--alarm), 0 0 0 calc(5 * var(--u)) var(--ink), 0 0 calc(26 * var(--u)) rgb(255 50 30 / 0.6); }
+.app[data-phase="overrun"] > .stage .gauge text.clock,
+.app[data-phase="overrun"] > .stage .gauge text.caption { fill: var(--alarm); }
 /* Pinned at the end of the red zone, the needle trembles like an engine on the limiter. */
-.app[data-phase="overrun"] .gauge .needle path { animation: limiter 0.12s linear infinite alternate; transform-origin: 80px 80px; }
+.app[data-phase="overrun"] > .stage .gauge .needle path { animation: limiter 0.12s linear infinite alternate; transform-origin: 80px 80px; }
 @keyframes limiter { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
 
 .back {
@@ -108,31 +140,88 @@ button:focus-visible, input:focus-visible { outline: calc(2 * var(--u)) solid va
 .dot { width: calc(9 * var(--u)); height: calc(9 * var(--u)); border-radius: 50%; border: calc(1.5 * var(--u)) solid var(--white); }
 .dot.big { width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
 .dot.used { background: var(--white); }
-.dot.now { background: var(--red); border-color: var(--red); box-shadow: 0 0 calc(8 * var(--u)) var(--red); }
+.dot.now { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 calc(8 * var(--u)) var(--accent); }
 .extra { font-size: calc(12 * var(--u)); font-weight: 600; }
 .gear { position: absolute; right: calc(14 * var(--u)); top: calc(13 * var(--u)); width: calc(26 * var(--u)); height: calc(26 * var(--u)); opacity: 0.85; }
 .gear:hover { opacity: 1; }
-.gear svg, .icon svg { width: calc(24 * var(--u)); height: calc(24 * var(--u)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.gear svg, .icon svg, .row svg { width: calc(24 * var(--u)); height: calc(24 * var(--u)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 
 .panel {
   position: absolute; inset: 0; background: #0d0d0ee6; backdrop-filter: blur(calc(8 * var(--u)));
   padding: calc(14 * var(--u)) max(calc(18 * var(--u)), calc(50vw - 122 * var(--u))) calc(16 * var(--u)) max(calc(30 * var(--u)), calc(50vw - 110 * var(--u))); display: flex; flex-direction: column; gap: calc(6 * var(--u));
 }
 .bar { display: flex; align-items: center; justify-content: space-between; height: calc(32 * var(--u)); }
-.bar .title { position: static; font-size: calc(16 * var(--u)); text-shadow: none; }
+.bar .title { position: static; font-size: calc(16 * var(--u) * var(--size)); text-shadow: none; }
 .icon { width: calc(32 * var(--u)); height: calc(32 * var(--u)); border-radius: calc(6 * var(--u)); font-size: calc(16 * var(--u)); }
 .icon:hover { background: #ffffff1f; }
 .panel ul { list-style: none; margin: calc(6 * var(--u)) 0 0; padding: 0; overflow-y: auto; }
 .panel li { padding: calc(10 * var(--u)) 0; border-bottom: calc(1 * var(--u)) solid #ffffff24; font-size: calc(14 * var(--u)); font-variant-numeric: tabular-nums; }
 .panel ul.empty li { color: var(--soft); border: 0; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: calc(12 * var(--u)); padding: calc(12 * var(--u)) 0; font-size: calc(14 * var(--u)); border-bottom: calc(1 * var(--u)) solid #ffffff24; }
-.row input[type="range"] { width: calc(120 * var(--u)); accent-color: var(--red); }
-.row input[type="checkbox"] { width: calc(18 * var(--u)); height: calc(18 * var(--u)); accent-color: var(--red); }
+.row svg { width: calc(18 * var(--u)); height: calc(18 * var(--u)); opacity: 0.7; }
+button.row { width: 100%; text-align: left; }
+button.row:hover svg { opacity: 1; }
+.row input[type="range"] { width: calc(120 * var(--u)); accent-color: var(--accent); }
+.row input[type="checkbox"] { width: calc(18 * var(--u)); height: calc(18 * var(--u)); accent-color: var(--accent); }
 
 .reset { margin-top: auto; width: 100%; padding: calc(11 * var(--u)); border-radius: calc(6 * var(--u)); border: calc(1 * var(--u)) solid #ffffff4d; color: var(--soft); font-size: calc(14 * var(--u)); }
 .reset:hover { background: #ffffff14; color: var(--white); }
-.reset[data-armed] { border-color: var(--red-hot); color: var(--red-hot); }
+.version { margin: calc(4 * var(--u)) 0 0; text-align: center; font-size: calc(11 * var(--u)); color: var(--soft); user-select: text; }
+.reset[data-armed] { border-color: var(--alarm); color: var(--alarm); }
+
+/* Appearance: two small live screens on top, the choices below. */
+.look { gap: calc(11 * var(--u)); overflow-y: auto; }
+.look .bar { flex: none; }
+.look .bar .title { margin-right: auto; }
+.look [data-el="lookBack"] { margin-left: calc(-10 * var(--u)); }
+.minis { display: flex; justify-content: center; gap: calc(12 * var(--u)); flex: none; }
+/* The whole layout is measured in --u, so a smaller --u is all it takes to shrink a screen. */
+.mini {
+  --u: calc(min(100vw / 280, 100vh / 380) * 0.38);
+  position: relative; width: calc(280 * var(--u)); height: calc(380 * var(--u)); overflow: hidden; border-radius: calc(14 * var(--u));
+  background: #50585c var(--photo) 50% 80% / cover no-repeat; box-shadow: 0 0 0 calc(2 * var(--u)) #ffffff2e;
+}
+.still .gauge { animation: none; }
+
+.photos { display: flex; align-items: stretch; gap: calc(8 * var(--u)); height: calc(42 * var(--u)); flex: none; }
+.thumb { flex: none; width: calc(33 * var(--u)); border-radius: calc(6 * var(--u)); background: var(--default-photo) 50% 80% / cover; }
+.upload { flex: 1; border-radius: calc(6 * var(--u)); border: calc(1 * var(--u)) solid #ffffff4d; font-size: calc(13 * var(--u)); font-weight: 600; }
+.upload:hover { background: #ffffff14; }
+.note { margin: calc(-4 * var(--u)) 0 0; font-size: calc(11.5 * var(--u)); line-height: 1.35; color: var(--alarm); }
+
+.fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(8 * var(--u)); flex: none; }
+.fonts button {
+  height: calc(50 * var(--u)); border-radius: calc(6 * var(--u)); background: #ffffff14;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(5 * var(--u));
+}
+.fonts b { font: var(--weight) calc(18 * var(--u) * var(--size))/1 var(--display); }
+.fonts span { font: var(--weight) calc(8.5 * var(--u) * var(--size))/1 var(--display); }
+.fonts button:hover { background: #ffffff24; }
+.fonts button[aria-checked="true"] { background: var(--white); color: var(--ink); }
+
+.accents { display: flex; justify-content: space-between; flex: none; }
+.accents button { width: calc(15 * var(--u)); height: calc(15 * var(--u)); border-radius: 50%; }
+.accents button[aria-checked="true"], .thumb[aria-checked="true"] { box-shadow: 0 0 0 calc(2 * var(--u)) var(--ink), 0 0 0 calc(3.5 * var(--u)) var(--white); }
+
+/* Placing her own photo, under a still copy of the start screen. */
+.crop { position: absolute; inset: 0; overflow: hidden; background: var(--ink); cursor: grab; touch-action: none; }
+.crop.dragging { cursor: grabbing; }
+.crop img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
+.crop .stage, .crop-bar { transition: opacity 0.15s; }
+.crop .stage { pointer-events: none; }
+/* While she drags, the whole photo matters more than what lies on it. */
+.crop.dragging .stage { opacity: 0.3; }
+.crop.dragging .crop-bar { opacity: 0; }
+.crop-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: calc(12 * var(--u)) max(calc(18 * var(--u)), calc(50vw - 122 * var(--u))) calc(14 * var(--u)) max(calc(30 * var(--u)), calc(50vw - 110 * var(--u)));
+  display: flex; flex-direction: column; gap: calc(9 * var(--u)); background: #0d0d0eb8; cursor: default;
+}
+.crop-bar p { margin: 0; font-size: calc(11.5 * var(--u)); text-align: center; }
+.crop-bar input { width: 100%; margin: 0; accent-color: var(--accent); }
+.crop-bar div { display: flex; gap: calc(8 * var(--u)); }
+.crop-bar button { flex: 1; height: calc(32 * var(--u)); border-radius: calc(6 * var(--u)); font-size: calc(13 * var(--u)); font-weight: 700; border: calc(1 * var(--u)) solid #ffffff4d; }
+.crop-bar button:last-child { flex: 2; background: var(--white); color: var(--ink); border: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gauge, .app[data-phase="overrun"] .gauge .needle path { animation: none; }
+  .gauge, .app[data-phase="overrun"] > .stage .gauge .needle path { animation: none; }
 }
