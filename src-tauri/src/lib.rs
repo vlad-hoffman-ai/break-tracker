@@ -1,3 +1,4 @@
+mod update;
 mod watcher;
 
 use std::sync::{Arc, Mutex};
@@ -119,11 +120,15 @@ fn spawn_watcher(app: AppHandle, state: Shared) {
 pub fn run() {
     let state: Shared = Arc::default();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         // A second launch just brings the running window forward: one timer, ever.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_and_focus(app);
-        }))
+        }));
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+
+    builder
         .manage(state.clone())
         .invoke_handler(tauri::generate_handler![set_break, set_always_on_top])
         .setup(move |app| {
@@ -154,6 +159,11 @@ pub fn run() {
                 .build(app)?;
 
             spawn_watcher(app.handle().clone(), state.clone());
+            #[cfg(all(windows, not(debug_assertions)))]
+            update::spawn(app.handle().clone(), {
+                let state = state.clone();
+                move || state.lock().unwrap().ends_at_ms.is_some()
+            });
             Ok(())
         })
         .on_window_event(|window, event| {

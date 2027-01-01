@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Перерыв",
   "mainBinaryName": "break-tracker",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "app.breaktracker.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -29,7 +29,15 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "createUpdaterArtifacts": true,
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "windows": { "nsis": { "installMode": "currentUser" } }
+    "windows": { "nsis": { "installMode": "currentUser", "languages": ["Russian"] } }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/vlad-hoffman-ai/break-tracker-releases/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY2QjUwNDZENkM1RkQ3MUUKUldRZTExOXNiUVMxWm5uMTRTMXpzNWg4TWNWSnpPQ2d6SDMrM245cHFQT3k5R2ovRmsrNys0TkwK",
+      "requireSignedVersion": true
+    }
   }
 }

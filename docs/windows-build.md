@@ -1,4 +1,6 @@
-# Сборка под Windows (в Parallels)
+# Сборка под Windows
+
+Обычный путь — сборка и выпуск прямо с Mac, одной командой: `docs/updates.md`. Ниже запасной способ, в Parallels.
 
 Делается один раз; повторные сборки — только последние две команды.
 
@@ -26,9 +28,11 @@ npm run tauri build -- --target x86_64-pc-windows-msvc
 
 Первая сборка занимает 5–10 минут.
 
+Без ключа подписи сборка в конце сообщит об ошибке подписи обновления. Установщик к этому моменту уже готов, но для автообновления он не подойдёт.
+
 ## Что получится
 
-- Установщик: `src-tauri\target\x86_64-pc-windows-msvc\release\bundle\nsis\Перерыв_0.1.0_x64-setup.exe` — ставится в профиль пользователя, права администратора не нужны.
+- Установщик: `src-tauri\target\x86_64-pc-windows-msvc\release\bundle\nsis\Перерыв_<версия>_x64-setup.exe` — ставится в профиль пользователя, права администратора не нужны.
 - Переносимый exe: `src-tauri\target\x86_64-pc-windows-msvc\release\break-tracker.exe` — запускается без установки.
 
 При первом запуске Windows покажет синее окно SmartScreen, потому что программа без платной подписи: «Подробнее» → «Выполнить в любом случае».
@@ -36,3 +40,23 @@ npm run tauri build -- --target x86_64-pc-windows-msvc
 ## Проверка
 
 Пройти `docs/acceptance-checklist.md`.
+
+## Сборка на Mac (без Windows)
+
+Собирает и установщик, и переносимый exe. Раньше `makensis` на Mac падал: он не переносит кириллицу в названии при локали `C`, поэтому `scripts/release.mjs` задаёт `LC_ALL=en_US.UTF-8`.
+
+Один раз поставить:
+
+```bash
+brew install llvm makensis
+cargo install --locked cargo-xwin
+rustup target add x86_64-pc-windows-msvc
+```
+
+Установщик собирает `npm run release -- --build-only`. Только переносимый exe:
+
+```bash
+PATH="/opt/homebrew/opt/llvm/bin:$PATH" npm run tauri build -- --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle
+```
+
+Результат: `src-tauri/target/x86_64-pc-windows-msvc/release/break-tracker.exe`. При первом запуске `cargo-xwin` скачивает библиотеки Windows SDK и принимает лицензию Microsoft на их использование.
